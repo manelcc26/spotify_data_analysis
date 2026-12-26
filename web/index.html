@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>All-Time Spotify Recap</title>
+<style>
+:root{color-scheme:dark;--bg:#17151f;--fg:#f4f1fa;--mut:#aaa4bd;--line:#35304a;--bar:#6c4fd8;--hot:#ffb347}
+body{margin:0 auto;max-width:980px;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,sans-serif}
+h1{font-size:2rem;margin:0 0 8px}a{color:var(--hot)}button,select,input{font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+nav,#controls{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}nav button[aria-current=true]{background:var(--fg);color:var(--bg)}
+.row{margin:0 0 8px}.row div:first-child{display:flex;justify-content:space-between;gap:12px;overflow-wrap:anywhere}
+.track{display:flex;height:8px;margin-top:3px}.track i{background:var(--bar)}.mut{color:var(--mut)}
+</style>
+<h1>All-Time Spotify Recap</h1>
+<p class="mut">Your history is read in your browser and is not uploaded. Get it from <a href="https://www.spotify.com/account/privacy">Spotify privacy settings</a> by requesting “Extended streaming history”.</p>
+<label>Choose your ZIP or JSON files <input id="file" type="file" accept=".zip,.json" multiple></label>
+<p id="status" role="status"></p>
+<nav id="tabs" hidden></nav><div id="controls"></div><main id="out"></main>
+<p><a href="https://github.com/manelcc26/spotify_data_analysis/issues">Report a bug or suggest a feature</a></p>
+<script type="module" src="app.js"></script></html>
