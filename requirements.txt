@@ -1,7 +1,0 @@
-streamlit
-pandas
-matplotlib
-plotly
-numpy
-spotipy
-datetime
