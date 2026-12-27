@@ -134,7 +134,7 @@ function tooltip(e) {
   const tip = $('tip');
   tip.hidden = !text; tip.textContent = text || '';
   tip.style.left = Math.min(e.clientX+12, innerWidth - tip.offsetWidth - 8) + 'px';
-  tip.style.top = e.clientY - 34 + 'px';
+  tip.style.top = Math.max(8, e.clientY - tip.offsetHeight - 10) + 'px';
 }
 $('out').onpointermove = $('out').onpointerdown = tooltip;
 $('out').onpointerleave = e => { if (e.pointerType === 'mouse') $('tip').hidden = true; };
@@ -144,10 +144,10 @@ function render(split) {
   const palette = ['#4e9cff','#ff8c42','#3ecf8e','#ff5d73','#b58cff','#ffd93d','#2fd4e0','#ff79d1','#a3d94f','#b98b6c','#e8e8e8','#8a8fa3','#1f5fbf','#b3372f','#1f8a55','#6b3fa0'];
   const color = i => palette[i % palette.length];
   const legend = years.map((y,i) => `<span style="color:${color(i)}">■ ${y}</span> `).join('');
-  $('out').innerHTML = legend + (rows.map(([label,v,rank]) => {
+  $('out').innerHTML = legend + (rows.map(([label,v,rank,tip]) => {
     const bar = split
       ? years.map((y,i) => `<i data-tip="${y}: ${fmt(split.get(label+'\u0001'+y)||0)}" style="width:${(split.get(label+'\u0001'+y)||0)/max*100}%;background:${color(i)}"></i>`).join('')
-      : `<i data-tip="${fmt(v)}" style="width:${v/max*100}%"></i>`;
+      : `<i data-tip="${esc(tip || fmt(v))}" style="width:${v/max*100}%"></i>`;
     return `<div class="row"><div><span>${rank ? rank+'. ' : ''}${esc(label)}</span><b>${Math.round(v).toLocaleString()}</b></div><div class="track">${bar}</div></div>`;
   }).join('') || '<p>Nothing to show for these filters.</p>');
 }
@@ -165,7 +165,14 @@ async function genres(list) {
     if (tab!=='Genres') return;
     const totals = new Map();
     for (const [a,v] of artists) for (const g of found[a] || []) totals.set(g, (totals.get(g)||0)+v);
-    rows = top([...totals]).slice(0, 25); render();
+    const minutes = new Map();
+    for (const p of list) minutes.set(p.artist, (minutes.get(p.artist)||0) + p.ms/60000);
+    rows = top([...totals]).slice(0, 25).map(([g,v]) => {
+      const best = artists.filter(([a]) => found[a]?.includes(g)).map(([a]) => [a, minutes.get(a)]);
+      const lines = top(best).slice(0, 5).map(([a,m], i) => `${i+1}. ${a}: ${Math.round(m).toLocaleString()} minutes`);
+      return [g, v, 0, [`${g}: ${fmt(v)}`, ...lines].join('\n')];
+    });
+    render();
   } catch { if (tab==='Genres') $('out').textContent = 'Genres are unavailable. Check the Spotify keys on the server.'; }
 }
 $('tabs').onclick = e => { if (e.target.matches('button')) { tab = e.target.textContent; show(); } };
