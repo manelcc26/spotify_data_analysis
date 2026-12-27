@@ -37,16 +37,12 @@ function facts(list, full, song) {
   const add = (title, big, ...lines) => out.push({title, big, lines});
   const [loop] = rank(list, p => `${song(p)}\u0001${p.Day}`, 1, full);
   if (loop && loop[1] > 2) add('On repeat', `${loop[1]} times`, `"${loop[0].split('\u0001')[0]}" in a single day.`, 'The neighbours know the words now.');
-  const [skip] = rank(list, song, 1, p => +(p.ms < 30000));
-  if (skip && skip[1] > 2) add('It is complicated', skip[0].split('\u0001')[0], `You dropped it before 30 seconds ${num(skip[1])} times.`, 'And yet it keeps coming back.');
   const night = list.filter(p => full(p) && p.Hour < '05:00').length;
   if (night) add('Night owl report', num(night), 'songs played between midnight and 5 am.', 'Sleep is just a suggestion.');
   const days = [...new Set(list.map(p => p.Day))].sort().map(d => Date.parse(d) / 864e5);
   let best = 1, run = 1;
   for (let i = 1; i < days.length; i++) { run = days[i] - days[i-1] === 1 ? run + 1 : 1; best = Math.max(best, run); }
   add('Longest streak', `${best} days`, 'in a row with something playing.', 'Silence never stood a chance.');
-  const once = rank(list, p => p.artist, Infinity, full).filter(x => x[1] === 1).length;
-  if (once) add('Just one date', num(once), 'artists got exactly one play from you.', 'You never called them back.');
   return out;
 }
 function wrap(g, text, y, size, weight = 400) {
@@ -86,11 +82,11 @@ function paint(g, s, i, t) {
 export function recap(list, out) {
   if (!list.length) { out.textContent = 'Nothing to recap for this year.'; return; }
   const all = scenes(list);
-  out.innerHTML = `<p><label>Add your own music (optional) <input type="file" accept="audio/*"></label></p>
+  out.innerHTML = `<p>
     <button>Play and record</button> <button id="card">Save top artists image</button> <span role="status">Takes ${all.length*SEC} seconds. Keep this tab visible.</span>
     <canvas width="${W}" height="${H}" style="display:block;width:100%;max-width:360px;margin:12px 0"></canvas><p></p>`;
   const canvas = out.querySelector('canvas'), button = out.querySelector('button');
-  const music = out.querySelector('input'), status = out.querySelector('span'), link = out.querySelector('p:last-child');
+  const status = out.querySelector('span'), link = out.querySelector('p:last-child');
   const g = canvas.getContext('2d');
   paint(g, all[0], 0, 1);
   out.querySelector('#card').onclick = () => {
@@ -101,28 +97,20 @@ export function recap(list, out) {
   };
   button.onclick = async () => {
     button.disabled = true; link.textContent = '';
-    let audio, source, recorder;
+    let recorder;
     try {
       const stream = canvas.captureStream(30);
-      if (music.files[0]) {
-        audio = new AudioContext();
-        const dest = audio.createMediaStreamDestination();
-        source = audio.createBufferSource();
-        source.buffer = await audio.decodeAudioData(await music.files[0].arrayBuffer());
-        source.loop = true; source.connect(dest); source.connect(audio.destination);
-        stream.addTrack(dest.stream.getAudioTracks()[0]);
-      }
       const type = ['video/mp4', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
       recorder = new MediaRecorder(stream, {mimeType:type});
       const chunks = [];
       recorder.ondataavailable = e => chunks.push(e.data);
       recorder.onstop = () => {
-        audio?.close(); button.disabled = false;
+        button.disabled = false;
         if (!canvas.isConnected) return;
         const ext = type.split('/')[1];
         link.innerHTML = `<a download="my-recap.${ext}" href="${URL.createObjectURL(new Blob(chunks, {type}))}">Download video (.${ext})</a>`;
       };
-      recorder.start(); source?.start();
+      recorder.start();
       const start = performance.now();
       const frame = now => {
         const t = Math.max(0, (now - start)/1000), i = Math.floor(t/SEC);
@@ -132,8 +120,8 @@ export function recap(list, out) {
       };
       requestAnimationFrame(frame);
     } catch {
-      audio?.close(); button.disabled = false;
-      status.textContent = 'Recording failed. Try another music file or a different browser.';
+      button.disabled = false;
+      status.textContent = 'Recording failed. Try a different browser.';
     }
   };
 }
