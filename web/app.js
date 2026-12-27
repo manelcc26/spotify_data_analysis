@@ -91,8 +91,8 @@ function draw() {
     rows = rows.map(([k,v]) => [k.replace('\u0001', ', '), v]);
   } else if (tab==='Clock') {
     const hours = new Map(sum(list, p => p.Hour));
-    rows = Array.from({length:24}, (_,h) => pad(h)+':00').map(h => [h, hours.get(h) || 0]);
-    return columns(rows.map((r,i) => i % 3 ? null : [i, r[0]]).filter(Boolean));
+    rows = Array.from({length:24}, (_,h) => [`${pad(h)}:00-${pad((h+1)%24)}:00`, hours.get(pad(h)+':00') || 0]);
+    return columns(rows.map((r,i) => i % 3 ? null : [i, r[0].slice(0,5)]).filter(Boolean));
   } else if (tab==='Countries') {
     const names = new Intl.DisplayNames(['en'], {type:'region'});
     rows = top(sum(list, p => /^[A-Z]{2}$/.test(p.country) ? names.of(p.country) : 'Unknown'));
@@ -119,7 +119,7 @@ function timeline(list, per) {
 function columns(ticks) {
   const max = rows.reduce((m,r) => Math.max(m, r[1]), 0), n = rows.length;
   if (!max) { $('out').innerHTML = '<p>Nothing to show for these filters.</p>'; return; }
-  $('out').innerHTML = `<p class="mut">Peak: ${fmt(max)}</p><svg id="chart" viewBox="0 0 ${n} 100" preserveAspectRatio="none">${rows.map(([,v],i) =>
+  $('out').innerHTML = `${tab==='Clock' ? `<p class="mut">Peak: ${fmt(max)}</p>` : ''}<svg id="chart" viewBox="0 0 ${n} 100" preserveAspectRatio="none">${rows.map(([,v],i) =>
     `<rect x="${i}" y="${100-v/max*100}" width=".85" height="${v/max*100}"/>`).join('')}</svg>
     <div class="axis">${ticks.map(([i,t]) => `<span style="left:${i/n*100}%">${t}</span>`).join('')}</div>`;
 }
